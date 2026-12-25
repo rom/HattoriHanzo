@@ -1,0 +1,54 @@
+## <summary>HattoriHanzo web game server.</summary>
+
+########################################
+## <summary>
+##	Read the HattoriHanzo configuration.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`hattorihanzo_read_config',`
+	gen_require(`
+		type hattorihanzo_etc_t;
+	')
+	files_search_etc($1)
+	list_dirs_pattern($1, hattorihanzo_etc_t, hattorihanzo_etc_t)
+	read_files_pattern($1, hattorihanzo_etc_t, hattorihanzo_etc_t)
+')
+
+########################################
+## <summary>
+##	Install TLS certificates for HattoriHanzo
+##	(e.g. for a certbot deploy hook domain).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`hattorihanzo_manage_certs',`
+	gen_require(`
+		type hattorihanzo_etc_t, hattorihanzo_cert_t;
+	')
+	files_search_etc($1)
+	search_dirs_pattern($1, hattorihanzo_etc_t, hattorihanzo_etc_t)
+	manage_files_pattern($1, hattorihanzo_cert_t, hattorihanzo_cert_t)
+')
+
+########################################
+## <summary>
+##	Manage the ACME webroot in the HattoriHanzo state directory
+##	(certbot --webroot).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`hattorihanzo_manage_var_lib',`
+	gen_require(`
+		type hattorihanzo_var_lib_t;
+	')
+	files_search_var_lib($1)
+	manage_dirs_pattern($1, hattorihanzo_var_lib_t, hattorihanzo_var_lib_t)
+	manage_files_pattern($1, hattorihanzo_var_lib_t, hattorihanzo_var_lib_t)
+')

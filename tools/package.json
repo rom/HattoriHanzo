@@ -1,0 +1,13 @@
+{
+  "name": "hattorihanzo-tools",
+  "private": true,
+  "type": "module",
+  "description": "Developer tools only: vendoring of three.js and the model baker. The game builds without them.",
+  "devDependencies": {
+    "@fontsource/shippori-mincho": "*",
+    "@fontsource/yuji-boku": "*",
+    "esbuild": "*",
+    "meshoptimizer": "*",
+    "three": "0.188.0"
+  }
+}

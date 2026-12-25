@@ -1,0 +1,8 @@
+/bin/
+/data/
+/dist/
+*.test
+*.out
+/tools/node_modules/
+/tools/package-lock.json
+__pycache__/

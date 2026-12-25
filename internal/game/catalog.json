@@ -1,0 +1,448 @@
+{
+ "levels": [
+  {
+   "n": 1,
+   "title": "The Way of Bamboo",
+   "mode": "points",
+   "boss": false,
+   "vip": false,
+   "points": 3,
+   "foes": 1,
+   "xp": 120
+  },
+  {
+   "n": 2,
+   "title": "Empty Hands",
+   "mode": "duel",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 1,
+   "xp": 140
+  },
+  {
+   "n": 3,
+   "title": "The Country Road",
+   "mode": "waves",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 5,
+   "xp": 160
+  },
+  {
+   "n": 4,
+   "title": "First Blood",
+   "mode": "duel",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 1,
+   "xp": 180
+  },
+  {
+   "n": 5,
+   "title": "Five Rings",
+   "mode": "mind",
+   "boss": false,
+   "vip": false,
+   "points": 5,
+   "foes": 0,
+   "xp": 200
+  },
+  {
+   "n": 6,
+   "title": "Shadows in the Bamboo",
+   "mode": "waves",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 7,
+   "xp": 220
+  },
+  {
+   "n": 7,
+   "title": "The Kappa of Iga River",
+   "mode": "waves",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 3,
+   "xp": 240
+  },
+  {
+   "n": 8,
+   "title": "Duel in the Castle",
+   "mode": "duel",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 1,
+   "xp": 260
+  },
+  {
+   "n": 9,
+   "title": "Battle of the Rice Fields",
+   "mode": "battle",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 19,
+   "xp": 280
+  },
+  {
+   "n": 10,
+   "title": "The Red Oni",
+   "mode": "boss",
+   "boss": true,
+   "vip": false,
+   "points": 0,
+   "foes": 1,
+   "xp": 600
+  },
+  {
+   "n": 11,
+   "title": "Blades of the School",
+   "mode": "points",
+   "boss": false,
+   "vip": false,
+   "points": 6,
+   "foes": 2,
+   "xp": 320
+  },
+  {
+   "n": 12,
+   "title": "Bandits at the Pass",
+   "mode": "waves",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 7,
+   "xp": 340
+  },
+  {
+   "n": 13,
+   "title": "Guard the Shogun",
+   "mode": "protect",
+   "boss": false,
+   "vip": true,
+   "points": 0,
+   "foes": 8,
+   "xp": 360
+  },
+  {
+   "n": 14,
+   "title": "Tengu of Mount Kurama",
+   "mode": "duel",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 1,
+   "xp": 380
+  },
+  {
+   "n": 15,
+   "title": "Minds in the Snow",
+   "mode": "mind",
+   "boss": false,
+   "vip": false,
+   "points": 5,
+   "foes": 0,
+   "xp": 400
+  },
+  {
+   "n": 16,
+   "title": "Rooftop Shadows",
+   "mode": "waves",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 8,
+   "xp": 420
+  },
+  {
+   "n": 17,
+   "title": "The Iron Fist",
+   "mode": "waves",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 4,
+   "xp": 440
+  },
+  {
+   "n": 18,
+   "title": "Dragon of the Lake",
+   "mode": "duel",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 1,
+   "xp": 460
+  },
+  {
+   "n": 19,
+   "title": "The Siege",
+   "mode": "battle",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 27,
+   "xp": 480
+  },
+  {
+   "n": 20,
+   "title": "The Storm Dragon",
+   "mode": "boss",
+   "boss": true,
+   "vip": false,
+   "points": 0,
+   "foes": 1,
+   "xp": 800
+  },
+  {
+   "n": 21,
+   "title": "The Emperor's Road",
+   "mode": "escort",
+   "boss": false,
+   "vip": true,
+   "points": 0,
+   "foes": 8,
+   "xp": 520
+  },
+  {
+   "n": 22,
+   "title": "The Wall of Spears",
+   "mode": "waves",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 7,
+   "xp": 540
+  },
+  {
+   "n": 23,
+   "title": "The Earth Spider",
+   "mode": "duel",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 1,
+   "xp": 560
+  },
+  {
+   "n": 24,
+   "title": "The White Champion",
+   "mode": "duel",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 1,
+   "xp": 580
+  },
+  {
+   "n": 25,
+   "title": "Rings of Water",
+   "mode": "mind",
+   "boss": false,
+   "vip": false,
+   "points": 6,
+   "foes": 0,
+   "xp": 600
+  },
+  {
+   "n": 26,
+   "title": "The Palace Burns",
+   "mode": "protect",
+   "boss": false,
+   "vip": true,
+   "points": 0,
+   "foes": 9,
+   "xp": 620
+  },
+  {
+   "n": 27,
+   "title": "Two Demons",
+   "mode": "duel",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 2,
+   "xp": 640
+  },
+  {
+   "n": 28,
+   "title": "Battle in the Snow",
+   "mode": "battle",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 25,
+   "xp": 660
+  },
+  {
+   "n": 29,
+   "title": "Night of a Hundred Knives",
+   "mode": "waves",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 15,
+   "xp": 680
+  },
+  {
+   "n": 30,
+   "title": "Gashadokuro",
+   "mode": "boss",
+   "boss": true,
+   "vip": false,
+   "points": 0,
+   "foes": 1,
+   "xp": 1000
+  },
+  {
+   "n": 31,
+   "title": "Teaching the Ronin",
+   "mode": "points",
+   "boss": false,
+   "vip": false,
+   "points": 8,
+   "foes": 3,
+   "xp": 720
+  },
+  {
+   "n": 32,
+   "title": "Wings over the Pass",
+   "mode": "waves",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 3,
+   "xp": 740
+  },
+  {
+   "n": 33,
+   "title": "The Shogun's Escape",
+   "mode": "escort",
+   "boss": false,
+   "vip": true,
+   "points": 0,
+   "foes": 9,
+   "xp": 760
+  },
+  {
+   "n": 34,
+   "title": "The Black General",
+   "mode": "duel",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 1,
+   "xp": 780
+  },
+  {
+   "n": 35,
+   "title": "Dragon of Fire",
+   "mode": "duel",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 1,
+   "xp": 800
+  },
+  {
+   "n": 36,
+   "title": "The Mind of the Shogun",
+   "mode": "mind",
+   "boss": false,
+   "vip": false,
+   "points": 7,
+   "foes": 0,
+   "xp": 820
+  },
+  {
+   "n": 37,
+   "title": "The Last Road",
+   "mode": "waves",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 10,
+   "xp": 840
+  },
+  {
+   "n": 38,
+   "title": "The Great Plain",
+   "mode": "battle",
+   "boss": false,
+   "vip": false,
+   "points": 0,
+   "foes": 29,
+   "xp": 860
+  },
+  {
+   "n": 39,
+   "title": "The Emperor's Shield",
+   "mode": "protect",
+   "boss": false,
+   "vip": true,
+   "points": 0,
+   "foes": 9,
+   "xp": 880
+  },
+  {
+   "n": 40,
+   "title": "Yamata no Orochi",
+   "mode": "boss",
+   "boss": true,
+   "vip": false,
+   "points": 0,
+   "foes": 8,
+   "xp": 2200
+  }
+ ],
+ "difficulties": [
+  {
+   "id": "supereasy",
+   "name": "Super easy",
+   "score": 0.5
+  },
+  {
+   "id": "easy",
+   "name": "Easy",
+   "score": 0.75
+  },
+  {
+   "id": "normal",
+   "name": "Normal",
+   "score": 1
+  },
+  {
+   "id": "hard",
+   "name": "Hard",
+   "score": 1.5
+  },
+  {
+   "id": "superhard",
+   "name": "Super hard",
+   "score": 2.1
+  },
+  {
+   "id": "insane",
+   "name": "Insane",
+   "score": 3
+  }
+ ],
+ "ranks": [
+  "Novice",
+  "Student",
+  "Retainer",
+  "Swordsman",
+  "Samurai",
+  "Blade of Iga",
+  "Captain",
+  "Sword master",
+  "Demon slayer",
+  "Legend"
+ ]
+}

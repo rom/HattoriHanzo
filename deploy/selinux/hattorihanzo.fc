@@ -1,0 +1,6 @@
+/usr/local/bin/hattorihanzo                      --  gen_context(system_u:object_r:hattorihanzo_exec_t,s0)
+/etc/hattorihanzo(/.*)?                              gen_context(system_u:object_r:hattorihanzo_etc_t,s0)
+/etc/hattorihanzo/tls(/.*)?                          gen_context(system_u:object_r:hattorihanzo_cert_t,s0)
+/var/lib/hattorihanzo(/.*)?                          gen_context(system_u:object_r:hattorihanzo_var_lib_t,s0)
+/usr/lib/systemd/system/hattorihanzo.*           --  gen_context(system_u:object_r:hattorihanzo_unit_file_t,s0)
+/etc/systemd/system/hattorihanzo.*               --  gen_context(system_u:object_r:hattorihanzo_unit_file_t,s0)
