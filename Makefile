@@ -4,7 +4,7 @@ GOFLAGS ?= -trimpath
 LDFLAGS := -s -w -X main.version=$(VERSION)
 BIN := bin/hattorihanzo
 
-.PHONY: all build test test-go test-js selfplay solve catalog art vet fmt run dev clean install selinux release
+.PHONY: all build test test-go test-js balance catalog art vet fmt run dev clean install selinux release
 
 all: vet test build
 
@@ -16,26 +16,23 @@ test: test-go test-js
 test-go:
 	go test ./...
 
-# client tests (physics, rules, catalogue); needs Node.js 18 or later
+# client tests (fights, chapters, translations); needs Node.js 20 or later
 test-js:
 	@if command -v node >/dev/null; then node --test web/test/*.test.mjs; else echo "node not found: skipping the client tests"; fi
 
-# the computer playing itself: make selfplay RULES=duckpin ALLEY=moon N=5
-selfplay:
-	node tools/selfplay.mjs $(or $(RULES),tenpin) $(or $(ALLEY),classic) $(or $(N),5)
+# how hard every chapter is for the computer: make balance N=10
+balance:
+	node tools/balance.mjs $(or $(N),5)
 
-# proof that every solo level can be done: make solve FROM=1 TO=10
-solve:
-	node tools/solve.mjs $(or $(FROM),1) $(or $(TO),40)
-
-# what the server knows about rules and levels, from the client's tables
+# what the server knows about the chapters, from the client's tables
 catalog:
 	node tools/catalog.mjs
 
-# the pictures in web/img (needs Playwright with Chromium)
+# the pictures of the chapters and of the documentation
+# (needs Playwright with Chromium, and Python with Pillow)
 art:
-	node tools/art.mjs
-	node tools/scenes.mjs
+	node tools/chapters.mjs
+	node tools/shots.mjs
 
 vet:
 	go vet ./...

@@ -185,7 +185,7 @@ export class Fight {
   }
   end(won, why = '') { this.over = { won, why }; this.overT = 0; for (const e of this.all) { e.guard = 0; if (e.state === 'attack') this.to(e, 'free'); } this.marks = []; this.shots = []; this.ev('over', { won, why }); }
   /** What the server needs to value the round. */
-  report() { const p = this.player; return { won: !!this.over?.won, time: Math.round(this.time * 10) / 10, health: Math.round((100 * p.hp) / p.max), combo: this.best, parries: this.parries, kills: this.kills, taken: this.hitsTaken, vip: this.vip ? Math.round((100 * this.vip.hp) / this.vip.max) : 0 }; }
+  report() { const p = this.player; return { won: !!this.over?.won, time: Math.round(this.time * 10) / 10, health: Math.max(0, Math.ceil((100 * p.hp) / p.max)), combo: this.best, parries: this.parries, kills: this.kills, taken: this.hitsTaken, vip: this.vip ? Math.max(0, Math.ceil((100 * this.vip.hp) / this.vip.max)) : 0 }; }
 }
 /** The same sum as on the server (internal/game). */
 export function score(level, diff, r) {

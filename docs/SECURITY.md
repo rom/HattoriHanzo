@@ -1,11 +1,12 @@
-# HattoriHanzo: security
+# Hattori Hanzo: security
 
-HattoriHanzo is a game, but it is also a network service that strangers can
+Hattori Hanzo is a game, but it is also a network service that strangers can
 reach. A web game seldom holds valuable data. The risk is that the host it
 runs on gets compromised through it. This document gives the threat model
 and every layer of defence, from the browser down to the kernel, and how to
 verify each one. Installation and configuration are in
-[USAGE.md](USAGE.md), and the architecture is in [DESIGN.md](DESIGN.md).
+[INSTALL.md](INSTALL.md), and the architecture is in
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. Threat model
 
@@ -19,19 +20,18 @@ verify each one. Installation and configuration are in
 
 **Out of scope:** network-level DoS, a malicious administrator, and the
 security of the browser itself. Cheating by the local human player is
-mostly out of scope too: the physics and the computer opponent run in the
+mostly out of scope too: the whole fight runs in the
 browser (see below), so a determined player can always forge a good
 result. The server makes this unattractive and keeps it from hurting
 anyone else (see "The trust model").
 
 **Design principles:**
 
-- **The server owns the score.** The browser plays the game, because a
-  smooth physics simulation at 60 frames per second has to run next to the
-  screen. The server decides everything that is shared: it keeps the game
-  (rules, alley, difficulty, length, level), replays every throw on its own
-  score sheet, computes the points and the XP
-  itself and ignores any score the client sends.
+- **The server owns the score.** The browser runs the fight, because sixty
+  steps a second have to happen next to the screen. The server decides
+  everything that is shared: which chapters are open, when a fight started,
+  whether a report can be true, and what it is worth in points and
+  experience. It ignores any score the client sends.
 - **The process needs almost nothing.** It is one static binary with
   embedded assets. It accepts connections on sockets it opened at startup,
   reads a few files and writes one directory. It never connects anywhere,
@@ -63,7 +63,7 @@ exact values.
 
 | Header | Purpose |
 |--------|---------|
-| `Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors …` | Only the game's own scripts run, with no inline script, no `style=` attributes, no JavaScript `eval` and no third-party hosts. `'wasm-unsafe-eval'` lets the page compile WebAssembly, which the Rapier physics engine needs; it does not allow JavaScript from strings. The UI follows the same rules (the table, the balls, the venues, the music and the sound are all generated in the browser), so an injected `<script>` or `onerror=` does nothing. |
+| `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors …` | Only the game's own scripts run, with no inline script, no `style=` attributes, no JavaScript `eval` and no third-party hosts. The UI follows the same rules (styles that change are set through the DOM, never as text), so an injected `<script>` or `onerror=` does nothing. |
 | `frame-ancestors` (part of the CSP, set with `-frame-ancestors`) | Who may embed the game in a frame. The default is `'self'`. Inside the arcade launcher, set it to the launcher's origin. This stops clickjacking by other sites. |
 | `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin` | Isolates the page's browsing context and stops other sites from loading its resources. |
 | `X-Content-Type-Options: nosniff` | No MIME sniffing of responses. |
@@ -83,9 +83,8 @@ exact values.
   header is ignored and cannot be used to dodge the limit.
 - **Input validation.** Every value from the client is checked against an
   allow-list or a range before use: player names (length, printable
-  characters, no bidi or control characters), rules, alley, difficulty,
-  bowler, length, level and every throw in a report.
-  Key bindings, colours and costumes never reach the server: they live
+  characters, no bidi or control characters), chapter, difficulty and every
+  number in a report. Key bindings and colours never reach the server: they live
   in the browser's `localStorage`. Unknown JSON fields are rejected. Names are always inserted as
   text, never as HTML.
 - **Atomic writes.** `scores.json` and `profiles.json` are written to a
@@ -97,25 +96,24 @@ exact values.
 
 ### The trust model
 
-A report lists the throws of a finished game: the points of each and whether
-it cleared the pins. Before the server accepts one:
+A report says how a fight ended: won or lost, the time, the health left, the
+longest combo, perfect parries, enemies beaten and how the lord is. Before the
+server accepts one:
 
-- the game must exist, belong to the same client address and not be over;
-- the Go twin of the client's score sheet (`internal/game/score.go`) must
-  accept every throw: no more pins than are standing, no throw after the end,
-  and no frame missing. The total is the server's own sum, not the client's;
-- trick levels must stay within their balls and pins and reach their goal;
-- at least `-min-throw-seconds` (default 1.5) per throw must have passed on
-  the server's clock since the game started.
+- the fight must have been started with `POST /api/games`, by the same client
+  address, and not be over. A chapter can only be started when the one before
+  it is won;
+- it must have lasted at least `-min-level-seconds` (default 4), and the
+  server's own clock must agree that so much time has passed;
+- the numbers must fit the chapter: no more enemies than it has, no more cuts
+  than an arm can make in that time, a lord only where there is one.
 
-The points and the XP come from the server's own formula
-(`internal/game/match.go`), scaled by the difficulty. A finished game goes on
-the top list once (`POST /api/scores`); a second submission is refused. Solo
-levels unlock on the server, per difficulty, only after the level before was
-won. Someone who forges a report can still claim a good game, since the pins
-fall in the browser, but never an arbitrary number, and they cannot
-change anybody else's entries.
-
+The points and the experience come from the server's own formula
+(`internal/game/game.go`). A fight can be reported once. Someone who forges a
+report can still claim a good fight, since it happens in the browser, but
+never an arbitrary number, and they cannot change anybody else's results.
+Names are not protected by a password: on a shared server anybody can play
+under any name.
 
 ## 4. TLS
 
@@ -403,8 +401,8 @@ skipped, not as failures.
   is also required for the sandbox's `AllThreadsSyscall`.
 - Build with `-trimpath` for reproducible builds.
 - One Go dependency, `golang.org/x/sys`. The web client is vanilla ES
-  modules without npm, a bundler or CDNs. Fonts are bundled, and images,
-  music and sound effects are generated at run time. No request ever leaves
+  modules without npm, a bundler or CDNs. Models, textures, skies
+  and fonts are bundled; music and sound effects are made at run time. No request ever leaves
   the player's browser for a third party.
 - All web assets are embedded in the binary (`go:embed`). The service
   cannot modify its own code, and there is no writable web root.

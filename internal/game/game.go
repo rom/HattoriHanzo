@@ -90,7 +90,7 @@ type Report struct {
 func (s Setup) Check(r Report, elapsed, least time.Duration) error {
 	l := Data.Levels[s.Level-1]
 	if math.IsNaN(r.Time) || r.Time < 0 || r.Time > 24*3600 || r.Health < 0 || r.Health > 100 || r.VIP < 0 || r.VIP > 100 || r.Combo < 0 || r.Parries < 0 || r.Kills < 0 || r.Taken < 0 {
-		return errors.New("the report is out of range")
+		return errors.New("the report does not fit the chapter")
 	}
 	if !r.Won {
 		return nil

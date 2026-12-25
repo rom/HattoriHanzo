@@ -64,7 +64,7 @@ function frameRun(dt) {
   const f = r.fight; world.spin = (input.isHeld('turnr') ? 1 : 0) - (input.isHeld('turnl') ? 1 : 0) + input.look.x; audio.fire(f.all.some((e) => e.breathing && e.alive)); audio.heat(f.mind ? f.points / 6 : Math.min(1, f.all.filter((e) => e.team === 1 && e.alive && Math.hypot(e.x - f.player.x, e.z - f.player.z) < 8).length * .25 + (f.player.hp < f.player.max * .3 ? .4 : 0)));
   if (r.demo) { r.camT += dt; if (r.camT > 9) { r.camT = 0; r.cam = (r.cam + 1) % 4; world.opt.camera = ['chase', 'side', 'chase', 'top'][r.cam]; } } if (f.over && !r.ended && f.overT > (r.demo ? 3.5 : f.over.won ? 2.4 : 1.8)) { r.ended = true; r.demo ? demo(true) : finish(); } if (f.mind && f.over) f.overT = (f.overT || 0) + dt;
 }
-const shotOf = (o) => { world.fade = o.fade; return { pos: o.pos, at: o.at, fov: o.fov * (innerWidth < innerHeight ? 1.5 : 1) }; };
+const shotOf = (o) => { world.fade = o.fade; const tall = innerWidth < innerHeight; if (tall && !run) o.at.y -= .75; return { pos: o.pos, at: o.at, fov: o.fov * (innerWidth < innerHeight ? 1.5 : 1) }; };
 function caption(text) { film.querySelector('.caption').textContent = text ? t(text) : ''; }
 function nameplate(e) { const p = film.querySelector('.plate'); p.replaceChildren(h('strong', {}, t(NAMES[e.kind] || e.kind))); p.classList.add('on'); }
 function openFilm(kind) { film.hidden = false; film.replaceChildren(h('i', { class: 'lb top' }), h('i', { class: 'lb bot' }), h('div', { class: 'caption', role: 'status' }), h('div', { class: 'plate' }), h('button', { class: 'skip', onClick: skip }, t('Skip'))); film.className = kind; hud.show(false); app.replaceChildren(); showFlags(false); }
@@ -75,7 +75,7 @@ async function playFilm(name) {
     const sc = new Scene(def), r = (run = { fight: sc, film: { kind: 'play', reel: new Reel(def.shots) } }); audio.music(def.music, name.length); openFilm('play'); input.setHandler((a) => { if (['confirm', 'menu'].includes(a)) { skip(); return true; } return false; }); await load(sc.level, sc); await new Promise((ok) => { r.film.resolve = ok; }); world.shot = null; world.fade = 0; if (r.film.stop || run !== r) break; } film.hidden = true;
 }
 function endFilm() { const r = run; if (r.film.kind === 'play') { r.film.resolve?.(); r.film.resolve = null; return; } r.film = null; film.hidden = true; world.shot = null; world.acting = null; world.fade = 0; world.snap = true; begin(r); }
-function begin(r) { hud.show(true); hud.begin(r.fight, r.level, player || { name: '' }); if (r.demo) { openDemoSign(); hud.touch.hidden = true; hud.pause.hidden = true; } else { hud.pause.hidden = false; input.setHandler(playKeys, true); if (r.fight.mind) focusRings(); } hud.say(r.fight.mind ? t('Think!') : t('Begin!'), 'gold', r.level.mode === 'points' ? t('First to {n} points', { n: r.level.points }) : ''); audio.ui('hajime'); }
+function begin(r) { world.shot = null; world.acting = null; world.fade = 0; world.reel = null; world.snap = true; hud.show(true); hud.begin(r.fight, r.level, player || { name: '' }); if (r.demo) { openDemoSign(); hud.touch.hidden = true; hud.pause.hidden = true; } else { hud.pause.hidden = false; input.setHandler(playKeys, true); if (r.fight.mind) focusRings(); } hud.say(r.fight.mind ? t('Think!') : t('Begin!'), 'gold', r.level.mode === 'points' ? t('First to {n} points', { n: r.level.points }) : ''); audio.ui('hajime'); }
 const focusRings = () => { if (input.last.device === 'pad') setTimeout(() => hud.ringBox?.children[2].focus(), 50); };
 
 async function start(n, again = false) {
