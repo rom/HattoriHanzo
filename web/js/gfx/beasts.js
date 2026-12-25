@@ -20,6 +20,9 @@ class Beast {
 /** Rotation of a thing that points along +z to d, upright as far as possible. */
 const facing = (d, up = UP) => { const z = unit(d); let x = cross(up, z); x = len(x) < .05 ? [1, 0, 0] : unit(x); return basis(x, cross(z, x), z); };
 
+/** The sideways direction of a joint that points along z. A body that hangs straight down or curls over has no "up", so the joint before it decides. */
+const across = (up, last, side, z) => { let x = cross(up, z); if (len(x) < .2) x = cross(last, z); if (len(x) < .2) x = mad(side, z, -dot(side, z)); return unit(x); };
+
 /** Head, jaw and whiskers, the same for dragons and serpents. All in root space (world / scale). */
 function headPose(b, s, H, q, dt) {
   const sk = b.sk, i = sk.i; sk.q[i.head] = q; sk.p[i.head] = H; sk.set(i.jaw, qmul(q, axis(1, 0, 0, (s.jaw || 0) * .85)));
@@ -35,14 +38,15 @@ export class Dragon extends Beast {
     const dead = s.state === 'dead' ? sm(s.stT / 1.4) : 0; if (dead) H[1] = H[1] + (.34 - H[1]) * dead; const q = qmul(facing(d), axis(0, 0, 1, dead * 1.2 + Math.sin(this.time * .9) * .06)), n = this.N + 1, L = this.step;
     if (!this.c || len(sub(this.c[0], H)) > 6) { this.c = []; for (let k = 0; k < n; k++) { const a = k * .16; this.c.push(add(H, [-d[0] * k * L + Math.sin(a) * 1.4 * d[2], Math.min(2.5, k * .12) * (s.y > 3 ? 1 : 0), -d[2] * k * L - Math.sin(a) * 1.4 * d[0]])); } }
     // each joint is drawn behind the one before it; close to the head the neck follows the gaze
+    const eye = s.eye && [s.eye.x / S, s.eye.y / S, s.eye.z / S]; // the body keeps clear of the viewer
     const c = this.c; c[0] = add(H, rot(q, [0, 0, -.10])); const g = s.ground || 0;
     for (let k = 1; k < n; k++) {
       const want = k < 7 ? unit(add(mul(rot(q, [0, 0, -1]), (7 - k) * .16), [0, k > 1 ? .10 * g : 0, 0])) : [0, 0, 0]; let r = add(sub(c[k], c[k - 1]), mul(want, L * .5)); const prev = k > 1 ? unit(sub(c[k - 1], c[k - 2])) : rot(q, [0, 0, -1]); r = unit(r); const bend = dot(r, prev); if (bend < .80) r = unit(add(mul(prev, .55), mul(r, .8)));
-      let p = mad(c[k - 1], r, L); const floor = .42 + .05 * Math.sin(k); const arch = g * (k > 4 && k < 25 ? .55 + .35 * Math.sin(k * .75 + this.time * .6) : 0) * (1 - dead); const goal = g > .02 || dead ? Math.max(floor * (k > 25 ? .6 : 1), arch) : null; if (goal !== null) p[1] += (goal - p[1]) * Math.min(1, dt * 3) * Math.max(g, dead); if (p[1] < floor * .8) p[1] = floor * .8; p = mad(c[k - 1], unit(sub(p, c[k - 1])), L); c[k] = p;
+      let p = mad(c[k - 1], r, L); const floor = .42 + .05 * Math.sin(k); const arch = g * (k > 4 && k < 25 ? .55 + .35 * Math.sin(k * .75 + this.time * .6) : 0) * (1 - dead); const goal = g > .02 || dead ? Math.max(floor * (k > 25 ? .6 : 1), arch) : null; if (goal !== null) p[1] += (goal - p[1]) * Math.min(1, dt * 3) * Math.max(g, dead); if (eye && k > 8) { const o = sub(p, eye), l = len(o), room = 3.4 + Math.max(0, k - 24) * .3; if (l < room) p = mad(p, unit(l < .1 ? [0, 1, 0] : [o[0], Math.max(o[1], .3), o[2]]), (room - l) * Math.min(1, dt * 9)); } if (p[1] < floor * .8) p[1] = floor * .8; p = mad(c[k - 1], unit(sub(p, c[k - 1])), L); c[k] = p;
     }
     const wave = (1 - dead) * (.10 + .10 * (1 - g)), w = c.map((p, k) => { const t = unit(sub(c[Math.max(0, k - 1)], c[Math.min(n - 1, k + 1)])), sd = unit(cross(UP, t)), a = wave * Math.min(1, k / 8) * 2.2; return add(p, add(mul(sd, Math.sin(this.time * 3.2 - k * .42) * a), [0, Math.cos(this.time * 2.3 - k * .36) * a * .6 * (1 - g), 0])); });
-    headPose(this, s, H, q, dt); let last = rot(q, UP);
-    for (let k = 0; k < this.N; k++) { const j = i[`b${k}`], t = unit(sub(w[k], w[k + 1])), roll = dead * 1.1; let up = unit(add(mul(last, .5), mul(UP, .5))); if (roll) up = rot(axis(...t, .25 * roll), up); const z = t; let x = unit(cross(up, z)); sk.q[j] = basis(x, cross(z, x), z); sk.p[j] = w[k]; last = cross(z, x); }
+    headPose(this, s, H, q, dt); let last = rot(q, UP), side = rot(q, [1, 0, 0]);
+    for (let k = 0; k < this.N; k++) { const j = i[`b${k}`], t = unit(sub(w[k], w[k + 1])), roll = dead * 1.1; let up = add(mul(last, .5), mul(UP, .5)); if (roll) up = rot(axis(...t, .25 * roll), up); const z = t; const x = side = across(up, last, side, z); sk.q[j] = basis(x, cross(z, x), z); sk.p[j] = w[k]; last = cross(z, x); }
     for (const [e, k] of [['f', 6], ['h', 17]]) for (const f of 'lr') { const x = f === 'l' ? 1 : -1, B = i[`b${k}`], bq = sk.q[B]; sk.set(i[`${e}a_${f}`], bq); const A = sk.p[i[`${e}a_${f}`]], air = add(A, rot(bq, [x * .35, -.42 + .1 * Math.sin(this.time * 3 + k + x), -.5])), F = add(A, rot(bq, [x * .42, 0, .15])); const st = this.time * 2.2 + (x > 0) * Math.PI + k; F[1] = .12 + Math.max(0, Math.sin(st)) * .10 * (s.move || 0); F[0] += rot(bq, [0, 0, 1])[0] * Math.cos(st) * .15 * (s.move || 0); const near = clamp((1.7 - A[1]) * 2, 0, 1) * Math.max(g, .0) * (1 - dead); const t = mix(air, F, near); if (t[1] < .1) t[1] = .1; this.legs[e + f].reach(t, rot(bq, [x * .8, .35, -.8])); sk.q[i[`${e}c_${f}`]] = slerp(bq, axis(0, 1, 0, s.face + x * .3), near); sk.set(i[`${e}t_${f}`], sk.q[i[`${e}c_${f}`]]); }
     sk.write(); this.looks(s, dt); this.mouth = mul(add(H, rot(q, [0, -.05, .95])), S); this.dir = rot(q, [0, 0, 1]); this.tip = this.mouth; this.nodes = w;
   }
@@ -56,7 +60,7 @@ export class Serpent extends Beast {
     const back = add(H, add(mul(d, -Math.min(3, D * .38)), [0, (H[1] < 1.6 ? 1.3 : .2) * (1 - dead), 0])), up = add(B, [(H[0] - B[0]) * .1, Math.max(2.6, D * .30) * (1 - dead * .8), 1.2 + D * .1]); const pts = []; const bz = (t) => { const a = 1 - t; return [0, 1, 2].map((k) => a * a * a * H[k] + 3 * a * a * t * back[k] + 3 * a * t * t * up[k] + t * t * t * B[k]); }; for (let k = 0; k <= 40; k++) pts.push(bz(k / 40)); for (let k = 1; k < 24; k++) pts.push([B[0], B[1] - k * .4, B[2] - k * .15]);
     const w = [add(H, rot(q, [0, 0, -.1]))]; let seg = 0, p = w[0], total = 0; for (let k = 1; k <= 40; k++) total += len(sub(pts[k], pts[k - 1])); const st = Math.max(L, total / 15.2); while (w.length < 17 && seg < pts.length - 1) { let need = st; while (seg < pts.length - 1) { const e = sub(pts[seg + 1], p), l = len(e); if (l >= need) { p = mad(p, e, need / l); break; } need -= l; p = pts[++seg]; } w.push(p); } while (w.length < 17) w.push(add(w.at(-1), [0, -.5, 0]));
     for (let k = 2; k < 14; k++) { const t = unit(sub(w[k - 1], w[k + 1])), sd = unit(cross(UP, t)), a = .16 * Math.min(1, k / 5) * (1 - dead) * (14 - k) / 10; w[k] = add(w[k], mul(sd, Math.sin(this.time * 1.9 - k * .55) * a)); }
-    headPose(this, s, H, q, dt); let last = rot(q, UP); for (let k = 0; k < 16; k++) { const j = i[`b${k}`], z = unit(sub(w[k], w[k + 1])); const x = unit(cross(last, z)); sk.q[j] = basis(x, cross(z, x), z); sk.p[j] = w[k]; last = unit(add(cross(z, x), mul(UP, .08))); }
+    headPose(this, s, H, q, dt); let last = rot(q, UP), side = rot(q, [1, 0, 0]); for (let k = 0; k < 16; k++) { const j = i[`b${k}`], z = unit(sub(w[k], w[k + 1])); const x = side = across(last, last, side, z); sk.q[j] = basis(x, cross(z, x), z); sk.p[j] = w[k]; last = unit(add(cross(z, x), mul(UP, .08))); }
     sk.write(); this.looks(s, dt); this.mouth = mul(add(H, rot(q, [0, -.05, .95])), S); this.dir = d; this.tip = this.mouth;
   }
 }

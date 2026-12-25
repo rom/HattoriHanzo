@@ -46,6 +46,6 @@ export const PLAYS = {
 /** The camera before a chapter: the place, the hero, the enemy. */
 export function opening(fight, level, stage) {
   const p = fight.player, f = level.mode === 'battle' ? fight.all.find((e) => e.team === 1) : fight.foe || fight.all.find((e) => e.team === 1), b = f?.def.boss || f?.def.rig, fx = f?.x || 0, fz = f?.z ?? -3, s = f?.def.scale || 1, inn = stage?.inside, w = inn ? Math.min(inn.w, 7) : 11, d = inn ? Math.min(inn.d, 8) : 12, h = inn ? Math.min(inn.h - .4, 3) : 4.5; const shots = [{ d: 3.1, from: [-w * .85, h, d * .8], to: [-w * .35, h * .55, d * .75], at: [0, 1.2, -1], fov: 48 }, { d: 2.1, from: [p.x + .95, 1.5, p.z - 1.75], to: [p.x + .55, 1.62, p.z - 1.55], at: [p.x, 1.5, p.z], fov: 32 }];
-  if (b === 'orochi') shots.push({ d: 3.8, from: [4.2, 1.9, 1.6], to: [2.2, 1.5, .1], at: [-1.2, .8, -5], fov: 44, foe: f.id });
+  if (b === 'orochi') shots.push({ d: 3.8, from: [3.4, 1.0, 6.5], to: [1.6, 1.2, 3.4], at: [0, 4.4, -9], fov: 58, foe: f.id });
   else if (f) { const face = f.face, y = b === 'giant' ? 5.2 : b === 'dragon' || b === 'orochi' ? (f.hy || 2.4) : 1.55 * s, x = f.hx ?? fx, z = f.hz ?? fz, r = b === 'giant' ? 8 : b === 'orochi' ? 6.5 : b === 'dragon' ? 3.6 : f.def.rig ? 3.4 : 1.6 * s + .5, sx = Math.sin(face + .35), sz = Math.cos(face + .35); shots.push({ d: b ? 3.4 : 2.2, from: [x + sx * r * 1.35, b === 'giant' ? 1.2 : y * .8 + .1, z + sz * r * 1.35], to: [x + sx * r, b === 'giant' ? 2.4 : y + .05, z + sz * r], at: [x, y * .85, z], at2: [x, y, z], fov: 38, foe: f.id }); } return shots;
 }

@@ -8,6 +8,7 @@ export function spawnBoss(f, e, i, n) {
   e.hx = e.x; e.hz = e.z; e.hy = 6; e.pitch = 0; e.jaw = 0.1; e.reach = false; e.spot = { x: e.x, z: e.z, r: e.r }; e.phase = 1; e.boss = true;
   if (e.def.boss === 'orochi') { const a = (i / (n - 1) - 0.5) * 2.1; e.idx = i; e.home = { x: Math.sin(a) * 6.8, z: -(f.R * 0.55) - Math.cos(a) * 2.2, y: 4.6 + (i % 2) * 1.5 }; Object.assign(e, { hx: e.home.x, hz: e.home.z, hy: e.home.y }); go(e, 'sway', { wait: 1.5 + i * 0.7 }); }
   else if (e.def.boss === 'giant') { e.x = e.hx = 0; e.z = e.hz = -f.R * 0.62; e.face = 0; go(e, 'loom', { wait: 1.6 }); } else { e.hx = 0; e.hz = -f.R; go(e, 'circle', { wait: 2.2, ang: Math.PI }); }
+  if (e.def.boss !== 'giant') { e.x = e.hx; e.y = e.hy; e.z = e.hz; } // the opening film finds the head where it is
 }
 const pick = (f, e) => f.nearest(e, 99) || f.player;
 /** Hurts everybody of the other side inside a shape. */

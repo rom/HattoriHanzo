@@ -40,7 +40,7 @@ one static Go binary with everything inside, on its own or as a game in
 
 | | |
 |---|---|
-| ![Hattori Hanzo](docs/images/hanzo.jpg) | ![The Black General](docs/images/general.jpg) |
+| ![The captain of the guard](docs/images/captain.jpg) | ![The Black General](docs/images/general.jpg) |
 
 **The road**
 
