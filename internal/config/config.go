@@ -46,17 +46,19 @@ type Config struct {
 	MaxGames        int      `json:"maxGames" help:"maximum number of games kept in memory"`
 	MaxGamesIP      int      `json:"maxGamesPerIp" help:"maximum number of live games per client address"`
 	GameTTL         Duration `json:"gameTtl" help:"idle games are dropped after this long"`
-	MinThrowSeconds float64  `json:"minThrowSeconds" help:"a game with less time per throw than this (server clock) is rejected as implausible"`
+	MinLevelSeconds float64  `json:"minLevelSeconds" help:"a chapter won in less time than this is rejected as implausible"`
 	RateLimit       float64  `json:"rateLimit" help:"API requests per second allowed per client address (burst = 4x)"`
 	MaxScores       int      `json:"maxScores" help:"high score entries kept per difficulty"`
 	TopN            int      `json:"topN" help:"entries in the top list"`
 	MaxProfiles     int      `json:"maxProfiles" help:"player profiles (XP) kept"`
 
-	DefaultRules      string `json:"defaultRules" help:"preselected rules: tenpin, cup, world, notap, ninepin, duckpin, candlepin, fivepin or lowball"`
-	DefaultAlley      string `json:"defaultAlley" help:"preselected alley: classic, ship, ice, moon, viking, sushi, haunted or palace"`
-	DefaultDifficulty string `json:"defaultDifficulty" help:"super-easy, easy, normal, hard, super-hard or insane"`
-	DefaultLength     int    `json:"defaultLength" help:"preselected number of frames (0 = the usual length of the rules)"`
-	DefaultTheme      string `json:"defaultTheme" help:"menu theme for new players: retro, neon, candy, ice, gold, forest, paper or contrast"`
+	DefaultDifficulty string `json:"defaultDifficulty" help:"for new players: supereasy, easy, normal, hard, superhard or insane"`
+	DefaultTheme      string `json:"defaultTheme" help:"menu theme for new players: lacquer, indigo, jade, sakura, sumi, snow, gold or contrast"`
+	DefaultLang       string `json:"defaultLang" help:"language for new players: en, sv or empty (as the browser)"`
+	DefaultQuality    string `json:"defaultQuality" help:"graphics for new players: low, medium, high, ultra or empty (chosen by the speed of the device)"`
+	DefaultCamera     string `json:"defaultCamera" help:"3D view for new players: chase, side, top or first"`
+	DefaultBlood      string `json:"defaultBlood" help:"hit effects for new players: red, ink, petals or off"`
+	UnlockAll         bool   `json:"unlockAll" help:"open all chapters for everybody from the start"`
 	DemoSeconds       int    `json:"demoSeconds" help:"start the demo after this many idle seconds on the title screen (0 = never)"`
 
 	Sandbox       bool   `json:"sandbox" help:"confine the process (master switch for the options below)"`
@@ -107,9 +109,9 @@ func Default() Config {
 		Listen: "0.0.0.0", Port: 8400, DataDir: "data", Title: "Hattori Hanzo",
 		FrameAncestors: "'self'",
 		LogLevel:       "info", LogFormat: "text",
-		MaxGames: 2000, MaxGamesIP: 16, GameTTL: Duration{3 * time.Hour}, MinThrowSeconds: 1.5, RateLimit: 20,
+		MaxGames: 2000, MaxGamesIP: 16, GameTTL: Duration{3 * time.Hour}, MinLevelSeconds: 4, RateLimit: 20,
 		MaxScores: 100, TopN: 10, MaxProfiles: 5000,
-		DefaultRules: "tenpin", DefaultAlley: "classic", DefaultDifficulty: "normal", DefaultLength: 0, DefaultTheme: "retro", DemoSeconds: 60,
+		DefaultDifficulty: "normal", DefaultTheme: "lacquer", DefaultCamera: "chase", DefaultBlood: "red", DemoSeconds: 60,
 		Sandbox: true, Landlock: true, Seccomp: true, DropCaps: true, NoNewPrivs: true,
 	}
 }
@@ -313,12 +315,14 @@ func stripComments(b []byte) []byte {
 }
 
 var (
-	// Rules, Alleys and Difficulties mirror internal/game (a test checks
-	// that they agree), Themes web/css/themes.css.
-	Rules        = []string{"tenpin", "cup", "world", "notap", "ninepin", "duckpin", "candlepin", "fivepin", "lowball"}
-	Alleys       = []string{"classic", "ship", "ice", "moon", "viking", "sushi", "haunted", "palace"}
-	Difficulties = []string{"super-easy", "easy", "normal", "hard", "super-hard", "insane"}
-	Themes       = []string{"retro", "neon", "candy", "ice", "gold", "forest", "paper", "contrast"}
+	// Difficulties mirror internal/game (a test checks that they agree), the
+	// others web/js/settings.js.
+	Difficulties = []string{"supereasy", "easy", "normal", "hard", "superhard", "insane"}
+	Themes       = []string{"lacquer", "indigo", "jade", "sakura", "sumi", "snow", "gold", "contrast"}
+	Langs        = []string{"", "en", "sv"}
+	Qualities    = []string{"", "low", "medium", "high", "ultra"}
+	Cameras      = []string{"chase", "side", "top", "first"}
+	Bloods       = []string{"red", "ink", "petals", "off"}
 )
 
 func oneOf(name, v string, list []string) error {
@@ -376,8 +380,8 @@ func (c *Config) Validate() error {
 	if c.MaxGames < 1 || c.MaxGamesIP < 1 || c.GameTTL.Duration < time.Minute {
 		add(errors.New("maxGames and maxGamesPerIp must be >= 1, gameTtl >= 1m"))
 	}
-	if !(c.MinThrowSeconds >= 0 && c.MinThrowSeconds <= 60) {
-		add(errors.New("minThrowSeconds must be 0-60"))
+	if !(c.MinLevelSeconds >= 0 && c.MinLevelSeconds <= 60) {
+		add(errors.New("minLevelSeconds must be 0-60"))
 	}
 	if c.RateLimit <= 0 {
 		add(errors.New("rateLimit must be > 0"))
@@ -385,13 +389,12 @@ func (c *Config) Validate() error {
 	if c.MaxScores < 1 || c.TopN < 1 || c.TopN > c.MaxScores || c.MaxProfiles < 1 {
 		add(errors.New("maxScores, topN (<= maxScores) and maxProfiles must be >= 1"))
 	}
-	add(oneOf("defaultRules", c.DefaultRules, Rules))
-	add(oneOf("defaultAlley", c.DefaultAlley, Alleys))
 	add(oneOf("defaultDifficulty", c.DefaultDifficulty, Difficulties))
 	add(oneOf("defaultTheme", c.DefaultTheme, Themes))
-	if c.DefaultLength < 0 || c.DefaultLength > 20 {
-		add(errors.New("defaultLength must be 0-20"))
-	}
+	add(oneOf("defaultLang", c.DefaultLang, Langs))
+	add(oneOf("defaultQuality", c.DefaultQuality, Qualities))
+	add(oneOf("defaultCamera", c.DefaultCamera, Cameras))
+	add(oneOf("defaultBlood", c.DefaultBlood, Bloods))
 	if c.DemoSeconds < 0 {
 		add(errors.New("demoSeconds must be >= 0"))
 	}

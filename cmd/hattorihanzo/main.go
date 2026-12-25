@@ -1,5 +1,5 @@
-// Command hattorihanzo serves "Hattori Hanzo", a bowling game for the browser in
-// which the animals bowl and the pins have opinions.
+// Command hattorihanzo serves "Hattori Hanzo", a samurai game for the
+// browser: forty chapters of duels, battles, monsters and mind games.
 package main
 
 import (
@@ -153,7 +153,7 @@ func run() error {
 			ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second}
 		go func() { errc <- rs.Serve(redirLn) }()
 	}
-	log.Info("HattoriHanzo is open", "url", fmt.Sprintf("%s://%s/", scheme, displayAddr(cfg.Listen, cfg.Port)), "version", version, "data", dataDir)
+	log.Info("the gates are open", "url", fmt.Sprintf("%s://%s/", scheme, displayAddr(cfg.Listen, cfg.Port)), "version", version, "data", dataDir)
 
 	sig := make(chan os.Signal, 4)
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)

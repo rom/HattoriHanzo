@@ -5,5 +5,5 @@ import "embed"
 
 // FS is the web client: index.html and what it loads.
 //
-//go:embed index.html favicon.svg manifest.webmanifest css js fonts vendor models img
+//go:embed index.html favicon.svg manifest.webmanifest css js fonts vendor models tex sky img
 var FS embed.FS

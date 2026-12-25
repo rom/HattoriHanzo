@@ -28,8 +28,8 @@ func TestPrecedence(t *testing.T) {
 		if k == "HATTORIHANZO_PORT" {
 			return "7100", true
 		}
-		if k == "HATTORIHANZO_DEFAULT_ALLEY" {
-			return "sushi", true
+		if k == "HATTORIHANZO_DEFAULT_THEME" {
+			return "jade", true
 		}
 		return "", false
 	}
@@ -43,8 +43,8 @@ func TestPrecedence(t *testing.T) {
 	if c.Port != 7200 {
 		t.Errorf("flag should win: port %d", c.Port)
 	}
-	if c.DefaultAlley != "sushi" {
-		t.Errorf("env should apply: alley %q", c.DefaultAlley)
+	if c.DefaultTheme != "jade" {
+		t.Errorf("env should apply: theme %q", c.DefaultTheme)
 	}
 	if c.DefaultDifficulty != "hard" || c.MaxGames != 50 || c.GameTTL.Duration != 45*time.Minute {
 		t.Errorf("file values not applied: %+v", c)
@@ -67,9 +67,10 @@ func TestValidation(t *testing.T) {
 		{"-port", "0"},
 		{"-port", "70000"},
 		{"-default-difficulty", "godlike"},
-		{"-default-alley", "garage"},
-		{"-default-rules", "croquet"},
-		{"-default-length", "21"},
+		{"-default-camera", "drone"},
+		{"-default-lang", "xx"},
+		{"-default-quality", "best"},
+		{"-default-blood", "green"},
 		{"-default-theme", "plaid"},
 		{"-http-redirect-port", "8080"},
 		{"-trusted-proxies", "not-a-cidr"},

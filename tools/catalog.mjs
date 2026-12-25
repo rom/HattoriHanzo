@@ -1,0 +1,9 @@
+// Writes what the server knows about the chapters, from the client's tables,
+// and the sums both sides must agree on.  node tools/catalog.mjs [--check]
+import fs from 'node:fs'; import path from 'node:path';
+import { LEVELS, DIFFICULTIES, RANKS, xpFor, rankAt, heroStats } from '../web/js/core/levels.js'; import { score } from '../web/js/core/fight.js'; import { rng } from '../web/js/core/rng.js';
+const root = path.resolve(import.meta.dirname, '..'), out = {};
+out['internal/game/catalog.json'] = { levels: LEVELS.map((l) => ({ n: l.n, title: l.title, mode: l.mode, boss: l.boss, vip: !!l.vip, points: l.points || 0, foes: (l.foes || []).reduce((a, f) => a + f[1], 0), xp: xpFor(l.n) })), difficulties: DIFFICULTIES.map(({ id, name, score: s }) => ({ id, name, score: s })), ranks: RANKS };
+const r = rng(11), sums = [], heroes = []; for (let i = 0; i < 300; i++) { const l = r.pick(LEVELS), d = r.pick(DIFFICULTIES), rep = { won: i % 9 !== 0, time: Math.round(r.range(4, 260) * 10) / 10, health: r.int(1, 100), combo: r.int(0, 60), parries: r.int(0, 60), kills: 0, taken: r.int(0, 20), vip: l.vip ? r.int(1, 100) : 0 }; sums.push({ level: l.n, difficulty: d.id, report: rep, points: score(l, d.id, rep) }); }
+for (const xp of [0, 149, 150, 500, 1200, 5000, 12000, 22000, 60000]) { const h = heroStats(17, xp), k = rankAt(xp); heroes.push({ xp, rank: h.rank, title: h.title, into: k.into, need: k.need }); } out['internal/game/testdata/parity.json'] = { sums, heroes };
+let bad = 0; for (const [f, v] of Object.entries(out)) { const p = path.join(root, f), s = JSON.stringify(v, null, 1) + '\n'; if (process.argv.includes('--check')) { if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== s) { console.error(`${f} is out of date: run node tools/catalog.mjs`); bad = 1; } } else fs.writeFileSync(p, s); } process.exit(bad);

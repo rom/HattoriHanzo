@@ -25,7 +25,7 @@ export class Fight {
   add(o) { const e = { id: this.nextId++, x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, face: 0, state: 'free', t: 0, post: 0, ki: 0, alive: true, hits: new Set(), combo: 0, guard: 0, guardT: 9, stun: 0, kx: 0, kz: 0, inv: 0, ai: { wait: this.r.range(.4, 1.6), dir: this.r.sign(), think: 0 }, name: o.kind, ...o }; e.max ??= e.hp; e.stMax ??= e.st ?? 100; e.st = e.stMax; e.r = e.def.r; this.all.push(e); return e; }
   spawn(kind, team, x, z, o = {}) {
     const def = KINDS[kind], foe = team === 1, vip = def.vip; const hp = def.hp * (foe ? this.grow * this.diff.ehp * (this.level.hp || 1) * (def.boss || this.level.boss ? 1.15 : this.level.mode === 'duel' && !this.level.weapon ? 1.75 : this.level.weapon === 'fists' ? 1.6 : 1) * (1 + (this.hero.strength - 1) * .72) : 1.0 + (this.level.n * .015));
-    const e = this.add({ kind, team, x, z, def, weapon: def.weapon, w: WEAPONS[def.weapon], hp, power: def.power * (foe ? this.diff.edmg * (1 + (this.level.n - 1) * .012) * (this.level.mode === 'battle' ? .62 : 1) : 1), st: 100, vip, face: Math.atan2(-x, -z), ...o });
+    const e = this.add({ kind, team, x, z, def, weapon: def.weapon, w: WEAPONS[def.weapon], hp, power: def.power * (foe ? this.diff.edmg * (1 + (this.level.n - 1) * .007) * (this.level.power || 1) * (this.level.mode === 'battle' ? .62 : 1) : 1), st: 100, vip, face: Math.atan2(-x, -z), ...o });
     if (def.boss) spawnBoss(this, e, o.i || 0, o.n || 1); return e;
   }
   armies() {

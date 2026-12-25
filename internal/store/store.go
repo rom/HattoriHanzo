@@ -16,82 +16,74 @@ import (
 	"unicode"
 )
 
-// Entry is one row of the high score table.
+// Entry is one row of the high score table: a player's best points on all
+// chapters of one difficulty, added together.
 type Entry struct {
 	Name       string    `json:"name"`
 	Score      int64     `json:"score"`
 	Date       time.Time `json:"date"`
 	Difficulty string    `json:"difficulty"`
-	Mode       string    `json:"mode"` // quick, solo or cup
-	Rules      string    `json:"rules,omitempty"`
-	Alley      string    `json:"alley,omitempty"`
-	Bowler     string    `json:"bowler"`
-	Total      int       `json:"total,omitempty"` // on the score sheet
-	Stars      int       `json:"stars,omitempty"` // solo: stars collected
-	Won        bool      `json:"won,omitempty"`
-	Level      int       `json:"level"` // player level at the time
+	Chapters   int       `json:"chapters"` // won on this difficulty
+	Rank       int       `json:"rank"`     // of the player at the time
 }
 
-// Best is the best result on one solo level.
+// Best is the best result on one chapter.
 type Best struct {
-	Stars  int   `json:"stars"`
-	Points int64 `json:"points"`
+	Points int64   `json:"points"`
+	Time   float64 `json:"time"`
+	Health int     `json:"health"`
 }
 
 // Profile is what is remembered about a player name.
 type Profile struct {
-	Name      string                  `json:"name"`
-	XP        int64                   `json:"xp"`
-	Games     int                     `json:"games"`
-	Wins      int                     `json:"wins"`
-	Cups      int                     `json:"cups"`
-	Strikes   int                     `json:"strikes"`
-	BestScore int64                   `json:"bestScore"`
-	Best      map[string]int          `json:"best,omitempty"` // best total per rule set and length
-	Solo      map[string]map[int]Best `json:"solo,omitempty"` // per difficulty and level
-	Seen      time.Time               `json:"seen"`
+	Name    string                  `json:"name"`
+	XP      int64                   `json:"xp"`
+	Fights  int                     `json:"fights"`
+	Wins    int                     `json:"wins"`
+	Kills   int                     `json:"kills"`
+	Parries int                     `json:"parries"`
+	Levels  map[string]map[int]Best `json:"levels,omitempty"` // per difficulty and chapter
+	Seen    time.Time               `json:"seen"`
 }
 
 func (p *Profile) clone() Profile {
 	c := *p
-	c.Best = maps.Clone(p.Best)
-	c.Solo = map[string]map[int]Best{}
-	for k, v := range p.Solo {
-		c.Solo[k] = maps.Clone(v)
+	c.Levels = map[string]map[int]Best{}
+	for k, v := range p.Levels {
+		c.Levels[k] = maps.Clone(v)
 	}
 	return c
 }
 
-// SoloTotal is the sum of stars and points of all solo levels of a difficulty.
-func (p *Profile) SoloTotal(difficulty string) (stars int, points int64) {
-	for _, b := range p.Solo[difficulty] {
-		stars += b.Stars
+// Won tells whether a chapter has been won on any difficulty.
+func (p *Profile) Won(n int) bool {
+	for _, m := range p.Levels {
+		if _, ok := m[n]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+// Chapters counts the different chapters won. Health, stamina and strength
+// grow with it.
+func (p *Profile) Chapters() int {
+	seen := map[int]bool{}
+	for _, m := range p.Levels {
+		for n := range m {
+			seen[n] = true
+		}
+	}
+	return len(seen)
+}
+
+// Total is the sum of the best points of a difficulty.
+func (p *Profile) Total(difficulty string) (chapters int, points int64) {
+	for _, b := range p.Levels[difficulty] {
+		chapters++
 		points += b.Points
 	}
-	return stars, points
-}
-
-// Level returns the player level for an XP total: level L needs
-// 50*L*(L-1) XP (100, 300, 600, 1000, ...).
-func Level(xp int64) int {
-	l := 1
-	for 50*int64(l+1)*int64(l) <= xp && l < 999 {
-		l++
-	}
-	return l
-}
-
-// LevelXP returns the XP at which level l starts.
-func LevelXP(l int) int64 { return 50 * int64(l) * int64(l-1) }
-
-// Title is the rank name of a level.
-func Title(l int) string {
-	titles := []string{"Gutter Gosling", "Shoe Renter", "Lane Pup", "Pin Tickler", "Regular", "Spare Collector", "Hook Artist", "Strike Beast", "Lane Legend", "Kingpin"}
-	i := (l - 1) / 3
-	if i >= len(titles) {
-		i = len(titles) - 1
-	}
-	return titles[i]
+	return chapters, points
 }
 
 // Store holds scores and profiles.
@@ -210,9 +202,8 @@ func CleanName(name string) (string, error) {
 func (s *Store) Add(e Entry) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if e.Mode == "solo" { // one row per player, with the sum of the levels
-		s.scores[e.Difficulty] = slices.DeleteFunc(s.scores[e.Difficulty], func(x Entry) bool { return x.Mode == "solo" && Key(x.Name) == Key(e.Name) })
-	}
+	// one row per player and difficulty
+	s.scores[e.Difficulty] = slices.DeleteFunc(s.scores[e.Difficulty], func(x Entry) bool { return Key(x.Name) == Key(e.Name) })
 	s.scores[e.Difficulty] = append(s.scores[e.Difficulty], e)
 	s.sortTrim(e.Difficulty)
 	rank := 0
@@ -280,11 +271,8 @@ func (s *Store) Update(name string, fn func(p *Profile)) (Profile, error) {
 		p = &Profile{Name: name}
 		s.profiles[Key(name)] = p
 	}
-	if p.Best == nil {
-		p.Best = map[string]int{}
-	}
-	if p.Solo == nil {
-		p.Solo = map[string]map[int]Best{}
+	if p.Levels == nil {
+		p.Levels = map[string]map[int]Best{}
 	}
 	fn(p)
 	p.Seen = time.Now().UTC()

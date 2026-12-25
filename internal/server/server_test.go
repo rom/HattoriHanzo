@@ -88,7 +88,7 @@ func TestHealthAndHeaders(t *testing.T) {
 	}
 	res, _ := e.do(t, "GET", "/", nil, nil)
 	csp := res.Header.Get("Content-Security-Policy")
-	for _, want := range []string{"script-src 'self' 'wasm-unsafe-eval';", "frame-ancestors 'self'", "object-src 'none'"} {
+	for _, want := range []string{"script-src 'self';", "frame-ancestors 'self'", "object-src 'none'"} {
 		if !strings.Contains(csp, want) {
 			t.Errorf("csp %q lacks %q", csp, want)
 		}
@@ -133,32 +133,28 @@ func TestCompression(t *testing.T) {
 	}
 }
 
-// The lists in the configuration mirror the catalogue.
+// The list in the configuration mirrors the catalogue.
 func TestConfigLists(t *testing.T) {
-	var r, a, d []string
-	for _, x := range game.Data.Rules {
-		r = append(r, x.ID)
-	}
-	for _, x := range game.Data.Alleys {
-		a = append(a, x.ID)
-	}
+	var d []string
 	for _, x := range game.Data.Difficulties {
 		d = append(d, x.ID)
 	}
-	if !slices.Equal(r, config.Rules) || !slices.Equal(a, config.Alleys) || !slices.Equal(d, config.Difficulties) {
-		t.Errorf("config: %v %v %v", config.Rules, config.Alleys, config.Difficulties)
+	if !slices.Equal(d, config.Difficulties) {
+		t.Errorf("config: %v", config.Difficulties)
 	}
 }
 
-func quick(name string) map[string]any {
-	return map[string]any{"name": name, "mode": "quick", "rules": "cup", "alley": "ship", "difficulty": "hard", "bowler": "duck", "rivals": 1}
+func start(name string, level int) map[string]any {
+	return map[string]any{"name": name, "level": level, "difficulty": "hard"}
 }
 
-var perfect = map[string]any{"rounds": [][][2]int{{{10, 1}, {10, 1}, {10, 1}, {10, 1}, {10, 1}}}, "won": true}
+func victory(kills int) map[string]any {
+	return map[string]any{"won": true, "time": 40.5, "health": 80, "combo": 6, "parries": 2, "kills": kills, "taken": 1, "vip": 0}
+}
 
-func TestGameToTopList(t *testing.T) {
+func TestChapterToTopList(t *testing.T) {
 	e := newTestServer(t)
-	code, g := e.post(t, "/api/games", quick("Ada"))
+	code, g := e.post(t, "/api/games", start("Ada", 1))
 	if code != 200 {
 		t.Fatal(code, g)
 	}
@@ -166,67 +162,73 @@ func TestGameToTopList(t *testing.T) {
 	if code, _ := e.post(t, "/api/scores", map[string]any{"game": id, "name": "Ada"}); code != 409 {
 		t.Errorf("submitted before the end: %d", code)
 	}
-	if code, _ := e.post(t, "/api/games/"+id+"/finish", perfect); code != 422 {
-		t.Errorf("instant game: %d", code)
+	if code, _ := e.post(t, "/api/games/"+id+"/finish", victory(1)); code != 422 {
+		t.Errorf("instant victory: %d", code)
 	}
 	e.now = e.now.Add(time.Minute)
-	code, r := e.post(t, "/api/games/"+id+"/finish", perfect)
+	code, r := e.post(t, "/api/games/"+id+"/finish", victory(1))
 	if code != 200 {
 		t.Fatal(code, r)
 	}
-	if res := r["result"].(map[string]any); res["total"].(float64) != 90 || res["won"] != true {
-		t.Errorf("result %v", res)
+	p, before := r["player"].(map[string]any), r["before"].(map[string]any)
+	if r["first"] != true || r["record"] != true || r["place"].(float64) != 1 || r["xp"].(float64) != 120 {
+		t.Errorf("result %v", r)
 	}
-	if code, _ := e.post(t, "/api/games/"+id+"/finish", perfect); code != 409 {
+	for _, k := range []string{"xp", "stamina", "strength", "health"} {
+		if p[k].(float64) <= before[k].(float64) {
+			t.Errorf("%s did not grow", k)
+		}
+	}
+	if code, _ := e.post(t, "/api/games/"+id+"/finish", victory(1)); code != 409 {
 		t.Errorf("finished twice: %d", code)
 	}
 	code, sub := e.post(t, "/api/scores", map[string]any{"game": id, "name": "Mallory", "score": 99999999, "difficulty": "hard"})
-	if code != 200 || sub["rank"].(float64) != 1 {
-		t.Fatal(code, sub)
-	}
-	if en := sub["entry"].(map[string]any); en["name"] != "Ada" || en["score"].(float64) > 5000 {
-		t.Errorf("the client's word was taken: %v", en)
-	}
-	if code, _ := e.post(t, "/api/scores", map[string]any{"game": id}); code != 409 {
-		t.Errorf("submitted twice: %d", code)
+	if code != 200 || sub["place"].(float64) != 1 || sub["score"].(float64) != r["points"].(float64) {
+		t.Error(code, sub)
 	}
 	_, top := e.get(t, "/api/scores?difficulty=all")
-	if l := top["entries"].([]any); len(l) != 1 || l[0].(map[string]any)["difficulty"] != "hard" {
+	if l := top["entries"].([]any); len(l) != 1 || l[0].(map[string]any)["difficulty"] != "hard" || l[0].(map[string]any)["name"] != "Ada" {
 		t.Errorf("top %v", l)
 	}
 	if code, _ := e.get(t, "/api/scores?difficulty=nope"); code != 400 {
 		t.Errorf("bad difficulty: %d", code)
 	}
-	_, p := e.get(t, "/api/profile?name=ada")
-	if p["games"].(float64) != 1 || p["wins"].(float64) != 1 || p["strikes"].(float64) != 5 {
+	if _, p := e.get(t, "/api/profile?name=ada"); p["won"].(float64) != 1 || p["next"].(float64) != 2 {
 		t.Errorf("profile %v", p)
 	}
 }
 
-func TestSoloUnlocks(t *testing.T) {
+func TestUnlocking(t *testing.T) {
 	e := newTestServer(t)
-	lv := func(n int) map[string]any {
-		return map[string]any{"name": "Bo", "mode": "solo", "level": n, "difficulty": "easy", "bowler": "moose"}
-	}
-	if code, _ := e.post(t, "/api/games", lv(2)); code != 403 {
-		t.Errorf("locked level: %d", code)
+	if code, _ := e.post(t, "/api/games", start("Bo", 2)); code != 403 {
+		t.Errorf("closed chapter: %d", code)
 	}
 	for n := 1; n <= 2; n++ {
-		code, g := e.post(t, "/api/games", lv(n))
+		code, g := e.post(t, "/api/games", start("Bo", n))
 		if code != 200 {
 			t.Fatal(n, code, g)
 		}
 		e.now = e.now.Add(time.Minute)
-		id := g["id"].(string)
-		if code, r := e.post(t, "/api/games/"+id+"/finish", map[string]any{"throws": 1, "pins": game.Data.Levels[n-1].Pins, "done": true}); code != 200 {
+		if code, r := e.post(t, "/api/games/"+g["id"].(string)+"/finish", victory(1)); code != 200 {
 			t.Fatal(code, r)
 		}
-		e.post(t, "/api/scores", map[string]any{"game": id})
 	}
-	_, top := e.get(t, "/api/scores?difficulty=easy")
-	l := top["entries"].([]any)
-	if len(l) != 1 || l[0].(map[string]any)["stars"].(float64) != 6 {
-		t.Errorf("solo should have one row with the sum: %v", l)
+	_, top := e.get(t, "/api/scores?difficulty=hard")
+	if l := top["entries"].([]any); len(l) != 1 || l[0].(map[string]any)["chapters"].(float64) != 2 {
+		t.Errorf("one row with the sum: %v", l)
+	}
+	// a defeat neither counts nor opens anything
+	_, g := e.post(t, "/api/games", start("Bo", 3))
+	code, r := e.post(t, "/api/games/"+g["id"].(string)+"/finish", map[string]any{"won": false, "time": 3})
+	if code != 200 || r["points"].(float64) != 0 || r["xp"].(float64) != 0 {
+		t.Error(code, r)
+	}
+	if code, _ := e.post(t, "/api/games", start("Bo", 4)); code != 403 {
+		t.Errorf("opened by a defeat: %d", code)
+	}
+	e.srv.cfg.UnlockAll = true
+	if code, _ := e.post(t, "/api/games", start("Bo", 40)); code != 200 {
+		t.Errorf("unlockAll: %d", code)
 	}
 }
 
@@ -235,19 +237,19 @@ func TestRefusals(t *testing.T) {
 	for name, head := range map[string]map[string]string{
 		"cross site": {"Sec-Fetch-Site": "cross-site"}, "origin": {"Origin": "https://evil.example"}, "form": {"Content-Type": "text/plain"},
 	} {
-		if res, _ := e.do(t, "POST", "/api/games", quick("Eve"), head); res.StatusCode < 400 {
+		if res, _ := e.do(t, "POST", "/api/games", start("Eve", 1), head); res.StatusCode < 400 {
 			t.Errorf("%s: %d", name, res.StatusCode)
 		}
 	}
-	bad := quick("Eve")
+	bad := start("Eve", 1)
 	bad["extra"] = 1
 	if code, _ := e.post(t, "/api/games", bad); code != 400 {
 		t.Errorf("unknown field: %d", code)
 	}
-	if code, _ := e.post(t, "/api/games", quick("<script>")); code != 400 {
+	if code, _ := e.post(t, "/api/games", start("<script>", 1)); code != 400 {
 		t.Errorf("name: %d", code)
 	}
-	if code, _ := e.post(t, "/api/games/"+strings.Repeat("0", 32)+"/finish", perfect); code != 404 {
+	if code, _ := e.post(t, "/api/games/"+strings.Repeat("0", 32)+"/finish", victory(1)); code != 404 {
 		t.Errorf("no such game: %d", code)
 	}
 	if code, _ := e.post(t, "/api/games", map[string]any{"name": strings.Repeat("x", 20<<10)}); code != 400 {
@@ -260,7 +262,7 @@ func TestGameLimits(t *testing.T) {
 	e.srv.games.maxIP = 3
 	first := ""
 	for i := range 4 {
-		_, g := e.post(t, "/api/games", quick("Ada"))
+		_, g := e.post(t, "/api/games", start("Ada", 1))
 		if i == 0 {
 			first = g["id"].(string)
 		}

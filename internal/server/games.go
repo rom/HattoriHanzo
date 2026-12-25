@@ -10,15 +10,15 @@ import (
 	"github.com/rom/hattorihanzo/internal/game"
 )
 
-// liveGame is a game that is being bowled, with its lock and bookkeeping.
+// liveGame is a chapter that is being fought, with its lock and bookkeeping.
 type liveGame struct {
-	mu        sync.Mutex
-	setup     game.Setup
-	owner     string // client address
-	started   time.Time
-	lastUsed  time.Time
-	result    *game.Result // set when the game is over
-	submitted bool
+	mu       sync.Mutex
+	setup    game.Setup
+	owner    string // client address
+	started  time.Time
+	lastUsed time.Time
+	done     bool
+	points   int64
 }
 
 // games keeps the live games in memory.
@@ -35,7 +35,7 @@ func newGames(max, maxIP int, ttl time.Duration) *games {
 	return &games{m: map[string]*liveGame{}, max: max, maxIP: maxIP, ttl: ttl, now: time.Now}
 }
 
-var errTooMany = errors.New("all lanes are taken, please try again later")
+var errTooMany = errors.New("the dojo is full, please try again later")
 
 func newID() string {
 	var b [16]byte

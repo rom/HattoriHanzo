@@ -56,7 +56,7 @@ func New(cfg config.Config, static fs.FS, st *store.Store, log *slog.Logger) (*S
 	if fa == "" {
 		fa = "'none'"
 	}
-	s.csp = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; " +
+	s.csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; " +
 		"font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; " +
 		"form-action 'self'; frame-ancestors " + fa
 	mux := http.NewServeMux()
@@ -294,7 +294,7 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 		ct = "application/octet-stream"
 	}
 	w.Header().Set("Content-Type", ct)
-	if strings.HasPrefix(name, "fonts/") || strings.HasPrefix(name, "vendor/") {
+	if strings.HasPrefix(name, "fonts/") || strings.HasPrefix(name, "vendor/") || strings.HasPrefix(name, "tex/") || strings.HasPrefix(name, "sky/") {
 		w.Header().Set("Cache-Control", "public, max-age=604800")
 	} else {
 		w.Header().Set("Cache-Control", "no-cache")
@@ -317,8 +317,7 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(b)
 }
 
-// packable tells which files shrink: the physics engine goes from 4.3 to
-// 1.5 MB, the models by a third. Images and fonts are compressed already.
+// packable tells which files shrink: scripts to a third, models a little. Images and fonts are compressed already.
 func packable(ext string) bool {
 	switch ext {
 	case ".js", ".css", ".html", ".svg", ".webmanifest", ".bin":
@@ -355,10 +354,10 @@ func fnv(b []byte) uint64 {
 func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) (any, error) {
 	c := s.cfg
 	return map[string]any{
-		"title": c.Title, "version": Version, "exitUrl": c.ExitURL, "topN": c.TopN,
+		"title": c.Title, "version": Version, "exitUrl": c.ExitURL, "topN": c.TopN, "unlockAll": c.UnlockAll,
 		"defaults": map[string]any{
-			"rules": c.DefaultRules, "alley": c.DefaultAlley, "difficulty": c.DefaultDifficulty,
-			"length": c.DefaultLength, "theme": c.DefaultTheme, "demoSeconds": c.DemoSeconds,
+			"difficulty": c.DefaultDifficulty, "theme": c.DefaultTheme, "lang": c.DefaultLang, "quality": c.DefaultQuality,
+			"camera": c.DefaultCamera, "blood": c.DefaultBlood, "demoSeconds": c.DemoSeconds,
 		},
 	}, nil
 }
@@ -368,7 +367,7 @@ func (s *Server) handleScores(w http.ResponseWriter, r *http.Request) (any, erro
 	if d == "" {
 		d = "all"
 	}
-	if _, err := game.FindDifficulty(d); err != nil && d != "all" {
+	if _, ok := game.FindDifficulty(d); !ok && d != "all" {
 		return nil, badRequest("unknown difficulty")
 	}
 	n := s.cfg.TopN
@@ -378,15 +377,22 @@ func (s *Server) handleScores(w http.ResponseWriter, r *http.Request) (any, erro
 	return map[string]any{"difficulty": d, "entries": s.store.Top(d, n)}, nil
 }
 
+// playerInfo is everything the client shows about a player.
 func playerInfo(p store.Profile) map[string]any {
-	l := store.Level(p.XP)
-	solo := p.Solo
-	if solo == nil {
-		solo = map[string]map[int]store.Best{}
+	rank, into, need := game.Rank(p.XP)
+	won := p.Chapters()
+	hp, st, str := game.Hero(won)
+	levels := p.Levels
+	if levels == nil {
+		levels = map[string]map[int]store.Best{}
 	}
-	return map[string]any{"name": p.Name, "xp": p.XP, "level": l, "title": store.Title(l),
-		"levelXp": store.LevelXP(l), "nextXp": store.LevelXP(l + 1), "games": p.Games, "wins": p.Wins,
-		"cups": p.Cups, "strikes": p.Strikes, "bestScore": p.BestScore, "best": p.Best, "solo": solo}
+	next := 1
+	for next < len(game.Data.Levels) && p.Won(next) {
+		next++
+	}
+	return map[string]any{"name": p.Name, "xp": p.XP, "rank": rank, "title": game.Title(rank), "into": into, "need": need,
+		"won": won, "next": next, "health": hp, "stamina": st, "strength": str,
+		"fights": p.Fights, "wins": p.Wins, "kills": p.Kills, "parries": p.Parries, "levels": levels}
 }
 
 func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -397,6 +403,7 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) (any, err
 	return playerInfo(s.store.Profile(name)), nil
 }
 
+// handleCreate starts a chapter.
 func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) (any, error) {
 	var su game.Setup
 	if err := decode(r, &su); err != nil {
@@ -410,18 +417,16 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) (any, erro
 	if err := su.Validate(); err != nil {
 		return nil, badRequest("%s", err.Error())
 	}
-	if su.Mode == "solo" && su.Level > 1 {
-		// a level must have been unlocked by clearing the one before
-		if p := s.store.Profile(name); p.Solo[su.Difficulty][su.Level-1].Stars < 1 {
-			return nil, &httpError{http.StatusForbidden, fmt.Sprintf("level %d is still locked", su.Level)}
-		}
+	p := s.store.Profile(name)
+	if su.Level > 1 && !s.cfg.UnlockAll && !p.Won(su.Level-1) && !p.Won(su.Level) {
+		return nil, &httpError{http.StatusForbidden, "this chapter is still closed"}
 	}
 	id, err := s.games.create(su, s.clientIP(r))
 	if err != nil {
 		return nil, err
 	}
-	s.log.Info("game started", "mode", su.Mode, "rules", su.Rules, "alley", su.Alley, "difficulty", su.Difficulty, "level", su.Level)
-	return map[string]any{"id": id, "player": playerInfo(s.store.Profile(name))}, nil
+	s.log.Info("chapter started", "level", su.Level, "difficulty", su.Difficulty)
+	return map[string]any{"id": id, "player": playerInfo(p)}, nil
 }
 
 func (s *Server) lookup(r *http.Request, id string) (*liveGame, error) {
@@ -438,7 +443,8 @@ func (s *Server) lookup(r *http.Request, id string) (*liveGame, error) {
 	return g, nil
 }
 
-// handleFinish scores a finished game and credits the player.
+// handleFinish scores a finished chapter, lets the player grow and keeps
+// the top list up to date.
 func (s *Server) handleFinish(w http.ResponseWriter, r *http.Request) (any, error) {
 	var rep game.Report
 	if err := decode(r, &rep); err != nil {
@@ -450,71 +456,60 @@ func (s *Server) handleFinish(w http.ResponseWriter, r *http.Request) (any, erro
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	if g.result != nil {
+	if g.done {
 		return nil, &httpError{http.StatusConflict, "this game is already over"}
 	}
-	res, err := game.Finish(g.setup, rep, s.now().Sub(g.started), time.Duration(s.cfg.MinThrowSeconds*float64(time.Second)))
-	if err != nil {
-		s.log.Warn("report rejected", "ip", s.clientIP(r), "err", err)
+	su := g.setup
+	if err := su.Check(rep, s.now().Sub(g.started), time.Duration(s.cfg.MinLevelSeconds*float64(time.Second))); err != nil {
+		s.log.Warn("report rejected", "ip", s.clientIP(r), "level", su.Level, "err", err)
 		return nil, &httpError{http.StatusUnprocessableEntity, err.Error()}
 	}
-	g.result = &res
-	su := g.setup
+	g.done, g.points = true, su.Points(rep)
 	before := s.store.Profile(su.Name)
+	first := rep.Won && !before.Won(su.Level)
+	var xp int64
 	record := false
 	p, err := s.store.Update(su.Name, func(p *store.Profile) {
-		p.Games++
-		p.XP += res.Points/5 + 5
-		p.Strikes += strikes(su, rep)
-		if res.Won {
-			p.Wins++
-			if su.Mode == "cup" {
-				p.Cups++
-			}
+		p.Fights++
+		p.Kills += rep.Kills
+		if !rep.Won {
+			return
 		}
-		if su.Mode == "solo" {
-			if p.Solo[su.Difficulty] == nil {
-				p.Solo[su.Difficulty] = map[int]store.Best{}
-			}
-			b := p.Solo[su.Difficulty][su.Level]
-			record = res.Points > b.Points
-			if res.Stars > 0 {
-				p.Solo[su.Difficulty][su.Level] = store.Best{Stars: max(b.Stars, res.Stars), Points: max(b.Points, res.Points)}
-			}
-		} else if su.Mode == "quick" {
-			rules, _ := game.FindRules(su.Rules)
-			key := fmt.Sprintf("%s-%d", su.Rules, su.Length)
-			if b, ok := p.Best[key]; !ok || (rules.Low && res.Total < b) || (!rules.Low && res.Total > b) {
-				p.Best[key] = res.Total
-				record = ok
-			}
+		p.Parries += rep.Parries
+		p.Wins++
+		xp = game.Data.Levels[su.Level-1].XP
+		if !first {
+			xp /= 5
+		}
+		p.XP += xp
+		if p.Levels[su.Difficulty] == nil {
+			p.Levels[su.Difficulty] = map[int]store.Best{}
+		}
+		b, had := p.Levels[su.Difficulty][su.Level]
+		if record = !had || g.points > b.Points; record {
+			p.Levels[su.Difficulty][su.Level] = store.Best{Points: g.points, Time: rep.Time, Health: rep.Health}
 		}
 	})
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"result": res, "record": record, "levelUp": store.Level(p.XP) > store.Level(before.XP), "player": playerInfo(p)}, nil
-}
-
-func strikes(su game.Setup, rep game.Report) (n int) {
-	r, err := game.FindRules(su.Rules)
-	if err != nil {
-		return 0
-	}
-	for _, list := range rep.Rounds {
-		for _, x := range list {
-			if x.Points == r.Full {
-				n++
-			}
+	rank := 0
+	rk, _, _ := game.Rank(p.XP)
+	was, _, _ := game.Rank(before.XP)
+	if record {
+		n, pts := p.Total(su.Difficulty)
+		if rank, err = s.store.Add(store.Entry{Name: su.Name, Score: pts, Date: s.now().UTC(), Difficulty: su.Difficulty, Chapters: n, Rank: rk}); err != nil {
+			return nil, err
 		}
 	}
-	return n
+	s.log.Info("chapter finished", "level", su.Level, "difficulty", su.Difficulty, "won", rep.Won, "points", g.points)
+	return map[string]any{"points": g.points, "xp": xp, "first": first, "record": record, "rankUp": rk > was, "place": rank, "before": playerInfo(before), "player": playerInfo(p)}, nil
 }
 
-// handleSubmit records a finished game in the top list. The arcade
-// launcher watches POSTs to this path to learn that a round ended. The
-// client's "score" and "difficulty" are informational: the server uses
-// its own.
+// handleSubmit tells where the player stands when the session ends. The
+// arcade launcher watches POSTs to this path to learn that a round is over;
+// the top list itself is kept by handleFinish, and the client's "score" is
+// only informational.
 func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req struct {
 		Game       string `json:"game"`
@@ -531,37 +526,16 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) (any, erro
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	if g.result == nil {
+	if !g.done {
 		return nil, &httpError{http.StatusConflict, "the game is not over"}
 	}
-	if g.submitted {
-		return nil, &httpError{http.StatusConflict, "this score was already submitted"}
-	}
-	g.submitted = true
-	su, res := g.setup, g.result
-	e := store.Entry{Name: su.Name, Score: res.Points, Date: s.now().UTC(), Difficulty: su.Difficulty, Mode: su.Mode, Rules: su.Rules,
-		Alley: su.Alley, Bowler: su.Bowler, Total: res.Total, Won: res.Won}
-	if su.Mode == "solo" {
-		p := s.store.Profile(su.Name)
-		e.Stars, e.Score = p.SoloTotal(su.Difficulty)
-		e.Rules, e.Alley, e.Total, e.Won = "", "", 0, false
-	}
-	prof, err := s.store.Update(su.Name, func(p *store.Profile) { p.BestScore = max(p.BestScore, e.Score) })
-	if err != nil {
-		return nil, err
-	}
-	e.Level = store.Level(prof.XP)
-	rank, overall := 0, 0
-	if e.Score > 0 {
-		if rank, err = s.store.Add(e); err != nil {
-			return nil, err
-		}
-	}
+	p := s.store.Profile(g.setup.Name)
+	n, pts := p.Total(g.setup.Difficulty)
+	place := 0
 	for i, x := range s.store.Top("all", s.cfg.TopN) {
-		if x.Date.Equal(e.Date) && x.Name == e.Name && x.Score == e.Score {
-			overall = i + 1
+		if store.Key(x.Name) == store.Key(p.Name) && x.Difficulty == g.setup.Difficulty {
+			place = i + 1
 		}
 	}
-	s.log.Info("game finished", "mode", su.Mode, "rules", su.Rules, "total", res.Total, "score", e.Score, "rank", rank)
-	return map[string]any{"rank": rank, "overallRank": overall, "entry": e, "player": playerInfo(prof)}, nil
+	return map[string]any{"score": pts, "chapters": n, "place": place, "difficulty": g.setup.Difficulty}, nil
 }

@@ -10,7 +10,7 @@
 # default: no_new_privs, Landlock, seccomp, no capabilities). Each layer still
 # holds if the other one is switched off or bypassed.
 [Unit]
-Description=Hattori Hanzo - animal bowling (web game server)
+Description=Hattori Hanzo - samurai game (web game server)
 Documentation=file:///usr/local/share/doc/hattorihanzo/USAGE.md file:///usr/local/share/doc/hattorihanzo/SECURITY.md
 After=network-online.target
 Wants=network-online.target
