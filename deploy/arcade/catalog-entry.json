@@ -1,0 +1,77 @@
+{
+  "id": "hattorihanzo",
+  "title": "Hattori Hanzo",
+  "tagline": "Forty chapters. One sword.",
+  "description": "Samurai duels in 3D: a wandering ronin on the beach, the captain of the guard in the castle, armies in the rice fields, ninjas in the bamboo and on the roofs, a kappa, a tengu, oni, dragons and an eight-headed serpent. Guard the shogun and the emperor, train with bamboo swords and bare hands, and read your master's mind in the game of five rings.",
+  "genre": "Fighting",
+  "categories": ["fighting", "action"],
+  "features": ["single", "3d"],
+  "color": "#a5182a",
+  "cover": "hattorihanzo.jpg",
+  "players": "1",
+  "tags": ["samurai", "sword fighting", "40 levels", "bosses", "6 difficulties", "gamepad", "touch"],
+  "command": "hattorihanzo",
+  "args": [
+    "-listen", "{address}",
+    "-port", "{port}",
+    "-data-dir", "{data}",
+    "-trusted-proxies", "127.0.0.1/32,::1/128"
+  ],
+  "healthPath": "/healthz",
+  "nativeGamepad": true,
+  "language": { "storage": "hattorihanzo.settings.v1", "field": "lang" },
+  "highScores": {
+    "paths": ["/api/scores?difficulty=all"],
+    "list": "entries",
+    "name": "name",
+    "score": "score",
+    "date": "date",
+    "detail": "difficulty",
+    "submitPath": "/api/scores"
+  },
+  "controls": [
+    { "keys": "WASD / arrows", "action": "Move" },
+    { "keys": "J / Space", "action": "Quick cut, repeat for a combo" },
+    { "keys": "K", "action": "Heavy cut, breaks a guard" },
+    { "keys": "L", "action": "Guard; just in time it is a parry" },
+    { "keys": "Shift", "action": "Dodge" },
+    { "keys": "U", "action": "Secret technique" },
+    { "keys": "1-5", "action": "The five rings in a mind game" },
+    { "keys": "Esc", "action": "Pause" }
+  ],
+  "keys": {
+    "up": "ArrowUp",
+    "down": "ArrowDown",
+    "left": "ArrowLeft",
+    "right": "ArrowRight",
+    "a": "ShiftLeft",
+    "b": "KeyU",
+    "x": "KeyJ",
+    "y": "KeyK",
+    "start": "Enter",
+    "select": "KeyV"
+  },
+  "translations": {
+    "sv": {
+      "tagline": "Fyrtio kapitel. Ett svärd.",
+      "description": "Samurajdueller i 3D: en vandrande ronin på stranden, vaktens kapten i slottet, arméer på risfälten, ninjor i bambun och på taken, en kappa, en tengu, oni, drakar och en orm med åtta huvuden. Vakta shogunen och kejsaren, träna med bambusvärd och bara händer, och läs din mästares tankar i spelet om de fem ringarna.",
+      "genre": "Slagsmål",
+      "tags": ["samuraj", "svärdsstrid", "40 banor", "bossar", "6 svårighetsgrader", "handkontroll", "pekskärm"],
+      "controls": [
+        { "keys": "WASD / pilar", "action": "Gå" },
+        { "keys": "J / mellanslag", "action": "Snabbt hugg, upprepa för en serie" },
+        { "keys": "K", "action": "Tungt hugg, bryter en gard" },
+        { "keys": "L", "action": "Gard; i rätt ögonblick en parering" },
+        { "keys": "Shift", "action": "Undvik" },
+        { "keys": "U", "action": "Hemlig teknik" },
+        { "keys": "1-5", "action": "De fem ringarna i ett tankespel" },
+        { "keys": "Esc", "action": "Paus" }
+      ]
+    }
+  },
+  "source": {
+    "repo": "https://github.com/rom/HattoriHanzo",
+    "build": "make build",
+    "install": ["bin/hattorihanzo:hattorihanzo"]
+  }
+}

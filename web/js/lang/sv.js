@@ -17,7 +17,7 @@ export default {
   "Where armies burned the shrines, older things woke up. They were hungry.": "Där arméerna brände helgedomarna vaknade äldre ting. De var hungriga.",
   "The shogun had one man left whom nobody had ever bought.": "Shogunen hade en enda man kvar som ingen någonsin hade kunnat köpa.",
   "His name was Hattori Hanzo. This is his road, in forty chapters.": "Han hette Hattori Hanzo. Det här är hans väg, i fyrtio kapitel.",
-  "The Red Oni fell at dawn. In the villages they began to leave rice by the road for the man in black.": "Den röda onin föll i gryningen. I byarna började man lämna ris vid vägen åt mannen i svart.",
+  "The Red Oni fell at dawn. In the villages they began to leave rice by the road for the man from Iga.": "Den röda onin föll i gryningen. I byarna började man lämna ris vid vägen åt mannen från Iga.",
   "When the storm dragon was dead the rain stopped, and the emperor himself came out to see who had done it.": "När stormdraken var död slutade regnet, och kejsaren själv kom ut för att se vem som hade gjort det.",
   "The dead lay still again. But the Black General had counted the days that Hanzo was away, and they were enough.": "De döda låg stilla igen. Men den svarte generalen hade räknat dagarna som Hanzo var borta, och de räckte.",
   "Eight heads had fallen into the sea. They offered him a castle, a province and a new name.": "Åtta huvuden hade fallit i havet. De erbjöd honom ett slott, en provins och ett nytt namn.",
